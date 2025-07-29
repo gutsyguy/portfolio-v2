@@ -33,6 +33,7 @@ export interface TimelineContainerProps {
   company: string;
   role: string;
   date: string;
+  image: string;
 }
 
 export interface ModalProps {

@@ -97,10 +97,7 @@ const Navbar = () => {
               onColor="#15150e"
               className="px-[0.75rem] "
               uncheckedIcon={
-                // <p className="text-[0.5rem]  flex items-center justify-center h-full w-full">
-                //   Light
 
-                // </p>
                 <Image
                   src={"/light-icon.png"}
                   alt="light"
@@ -123,12 +120,7 @@ const Navbar = () => {
         </div>
       </div>
       <Modal isOpen={openResume} onClose={() => setOpenResume(false)}>
-        <iframe
-          src="https://drive.google.com/file/d/1zy6l5K_jgU7HJtKzGIUV_0e-cvm-40iF/preview"
-          width="640"
-          height="480"
-          allow="autoplay"
-        ></iframe>
+        <iframe src="https://drive.google.com/file/d/1Ryr8mluLSxQNxMKrHmLORcLalandvvYg/preview" width="640" height="480" allow="autoplay"></iframe>
       </Modal>
     </nav>
   );
