@@ -25,6 +25,7 @@
     "react-switch": "^7.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/aos": "^3.0.7",
     "@types/node": "^20.17.12",
     "@types/react": "^18.3.18",

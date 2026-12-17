@@ -1,7 +1,6 @@
 "use client";
 import {
   createContext,
-  ReactNode,
   useContext,
   useEffect,
   useState,
@@ -13,10 +12,6 @@ interface ThemeContextProps {
 }
 
 const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
-
-interface ThemeProviderProps {
-  children: ReactNode;
-}
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,

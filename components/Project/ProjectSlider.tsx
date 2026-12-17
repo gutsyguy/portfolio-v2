@@ -36,7 +36,7 @@ const ProjectSlider = () => {
   useEffect(() => {
     updateData();
   }, []);
-  if (projects) {
+  if (projects && projects.length >= 3) {
     return (
       <div className="flex flex-col lg:flex-row md:flex-col sm:flex-col  justify-evenly">
         <ProjectCard
