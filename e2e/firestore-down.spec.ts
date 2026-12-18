@@ -1,35 +1,54 @@
 import { test, expect } from "./fixtures";
+import { answer, FIRESTORE } from "./firestore-mock";
 
-// Firestore gives up on an unreachable backend within about 10 seconds.
-const FIRESTORE_GIVE_UP_MS = 15_000;
+for (const [path, heading] of [
+  ["/", "Yalamber Subba"],
+  ["/about", "About me"],
+  ["/skills", "Technical skills"],
+  ["/contact", "Let's build what's next"],
+]) {
+  test(`${path} does not need Firestore`, async ({ page }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error));
 
-test("home keeps its intro and contact form", async ({ page }) => {
-  const pageErrors: Error[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error));
-  // The slider logs the project list once the query settles.
-  const querySettled = page.waitForEvent("console", {
-    predicate: (message) =>
-      message.text() === "[]" || message.text().includes("Error fetching"),
-    timeout: FIRESTORE_GIVE_UP_MS,
+    await page.goto(path);
+
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    expect(pageErrors).toEqual([]);
   });
+}
 
-  await page.goto("/");
-  await querySettled;
+for (const [path, heading, entry] of [
+  ["/experience", "Professional experience", "Bubbel"],
+  ["/projects", "Projects", "netflex"],
+  ["/projects/netflex", "netflex", "Work in progress"],
+]) {
+  test(`${path} shows an error, and Retry loads it`, async ({ page, context }) => {
+    await page.goto(path);
+    await expect(page.getByText("This content could not be loaded")).toBeVisible();
+    await expect(page.getByText("LOADING...")).toBeHidden();
 
-  await expect(page.getByRole("heading", { name: "Yalamber Subba" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Contact Me" })).toBeVisible();
-  expect(pageErrors).toEqual([]);
-});
+    await context.route(FIRESTORE, answer);
+    await page.getByRole("button", { name: "Retry" }).click();
 
-test("experience still shows its heading", async ({ page }) => {
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("heading", { name: entry })).toBeVisible();
+  });
+}
+
+test("a request that never gets an answer ends in the error state", async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  let requested = () => {};
+  const request = new Promise<void>((resolve) => (requested = resolve));
+  await context.route(FIRESTORE, () => requested());
+
   await page.goto("/experience");
-  await expect(page.getByRole("heading", { name: "Experience" })).toBeVisible();
-});
+  await request;
+  await expect(page.getByText("LOADING...")).toBeVisible();
+  await page.clock.fastForward("00:11");
 
-test("projects stops loading and keeps the navbar", async ({ page }) => {
-  await page.goto("/projects");
-  await expect(page.getByText("Processing...")).toBeHidden({
-    timeout: FIRESTORE_GIVE_UP_MS,
-  });
-  await expect(page.getByRole("link", { name: "Yalamber Subba" })).toBeVisible();
+  await expect(page.getByText("This content could not be loaded")).toBeVisible();
 });

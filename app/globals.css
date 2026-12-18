@@ -2,13 +2,236 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body {
-    margin: 0;
-    padding: 0;
-    width: 100vw;
-    overflow-x: hidden;
+/* Colours are RGB channels so Tailwind opacity modifiers work. */
+:root {
+  --surface: 255 255 255;
+  --panel: 247 245 255;
+  --ink: 14 10 31;
+  --muted: 94 88 112;
+  --accent: 91 52 230;
+  --indicator: 91 52 230;
+  --card-from: 224 216 255;
+  --card-to: 251 250 255;
+  --line: rgb(14 10 31 / 0.16);
+  --rule: rgb(14 10 31 / 0.16);
+  --edge: rgb(14 10 31 / 0.16);
+}
+
+.dark {
+  --surface: 3 3 4;
+  --panel: 10 8 7;
+  --ink: 245 242 236;
+  --muted: 161 155 144;
+  --accent: 255 142 60;
+  --indicator: 255 172 15;
+  --card-from: 44 18 7;
+  --card-to: 10 8 7;
+  --line: rgb(245 242 236 / 0.16);
+  --rule: rgb(245 242 236 / 0.85);
+  --edge: transparent;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
   }
-  
-  * {
-    box-sizing: border-box;
+
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
   }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .display {
+    @apply font-display font-black uppercase leading-[1.1] tracking-[-0.016em];
+    font-stretch: 125%;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line;
+    background: linear-gradient(
+      150deg,
+      rgb(var(--card-from)) 25%,
+      rgb(var(--card-to)) 65%
+    );
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-line bg-panel px-3 py-2.5 text-base text-ink;
+  }
+
+  .bullets li {
+    @apply relative pl-[1.375rem];
+  }
+
+  .bullets li::before {
+    @apply absolute left-0 top-[0.5625rem] h-[0.4375rem] w-[0.4375rem] rounded-full bg-accent content-[''];
+  }
+
+  /* HTML stored in Firestore. Tailwind's reset removes its default styles. */
+  .stored-html {
+    @apply text-lg leading-relaxed;
+  }
+
+  .stored-html :is(h1, h2, h3) {
+    @apply mb-3 mt-8 text-2xl font-semibold;
+  }
+
+  .stored-html :is(p, ul, ol) {
+    @apply mb-4;
+  }
+
+  .stored-html :is(ul, ol) {
+    @apply list-disc pl-5 marker:text-accent;
+  }
+
+  .stored-html li {
+    @apply mb-2;
+  }
+
+  .stored-html a {
+    @apply text-accent underline;
+  }
+
+  .stored-html img {
+    @apply my-6 h-auto max-w-full rounded-2xl border border-line;
+  }
+}
+
+.glow-left {
+  background-image: radial-gradient(
+    circle at 4% 50%,
+    rgb(var(--card-from) / 0.85),
+    transparent 22rem
+  );
+}
+
+.glow-right {
+  background-image: radial-gradient(
+    circle at 94% var(--glow-y, 24rem),
+    rgb(var(--card-from) / 0.85),
+    transparent 21rem
+  );
+}
+
+.glow-center {
+  background-image: radial-gradient(
+    circle closest-side,
+    rgb(var(--card-from) / 0.6),
+    transparent
+  );
+}
+
+.bezel {
+  height: 100dvh;
+}
+
+/* Figma frame: 1920x1200, with 1rem = 16 design pixels. Matches the `hud` Tailwind screen. */
+@media (min-width: 1280px) and (min-height: 640px) {
+  html {
+    /* Fits the bezel in the window and lets the outer dashboard crop. */
+    font-size: max(10.5px, calc(min(100vw / 1653, 100vh / 1013) * 16));
+  }
+
+  .dashboard {
+    position: relative;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(#3a3a41, #26262b 50%, #141417);
+  }
+
+  .dashboard-art {
+    position: absolute;
+    left: calc(50% - 60rem);
+    top: calc(50% - 37.125rem);
+    width: 120rem;
+    height: 75rem;
+    background: url("/art/dash.svg") center / 100% 100% no-repeat;
+  }
+
+  /* Drawn in CSS too, so the screen keeps its frame if the artwork is missing. */
+  .bezel {
+    position: absolute;
+    left: calc(50% - 46.875rem);
+    top: calc(50% - 29rem);
+    width: 93.75rem;
+    height: 58.25rem;
+    padding: 1.4375rem 1.6875rem 1.6875rem;
+    border: 0.1875rem solid #5c5c63;
+    border-radius: 2.875rem;
+    background: #030304;
+  }
+}
+
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes splash-fill {
+  from {
+    transform: scaleX(0.02);
+  }
+}
+
+@keyframes star-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.splash {
+  --ink: 245 242 236;
+  --accent: 255 142 60;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #030304;
+  color: rgb(var(--ink));
+  pointer-events: none;
+  animation: splash-out 0.4s 2.3s forwards;
+}
+
+.splash-star {
+  position: absolute;
+  animation: star-in 0.4s backwards;
+}
+
+.splash-bar {
+  transform-origin: left;
+  animation: splash-fill 2s steps(4, jump-start) backwards;
+}
+
+.marquee {
+  animation: marquee 30s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    display: none;
+  }
+
+  .marquee {
+    animation: none;
+  }
+}

@@ -1,108 +1,84 @@
-import React, { useEffect, useState } from "react";
-import AOS from "aos";
-import "aos/dist/aos.css";
+import React, { useState } from "react";
 
 const ContactForm = () => {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   const sendEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    setStatus("sending");
 
-    const data = {
-      name,
-      email,
-      subject,
-      message,
-    };
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name, email, subject, message }),
+      });
+      if (!res.ok) throw new Error(`Status ${res.status}`);
 
-    console.log("Sending data:", data);
-
-    const res = await fetch("/api/contact", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (res.ok) {
-      console.log("Email sent successfully");
       setName("");
       setEmail("");
       setSubject("");
       setMessage("");
-    } else {
-      console.error("Failed to send email");
+      setStatus("sent");
+    } catch (error) {
+      console.error("Failed to send email", error);
+      setStatus("failed");
     }
   };
 
-  useEffect(() => {
-    AOS.init();
-  }, []);
-
   return (
-    <div className="flex justify-center items-center min-h-screen dark:bg-black ">
-      <form
-        onSubmit={sendEmail}
-        className="w-full max-w-lg bg-white border-black dark:bg-gray-700 border-2 dark:border-gray-600 shadow-lg rounded-xl p-6"
-      >
-        <h1 className="text-xl font-bold text-center mb-4 dark:text-white">
-          Contact Me
-        </h1>
-        {[
-          { label: "Name", value: name, onChange: setName, type: "text" },
-          { label: "Email", value: email, onChange: setEmail, type: "email" },
-          {
-            label: "Subject",
-            value: subject,
-            onChange: setSubject,
-            type: "text",
-          },
-        ].map(({ label, value, onChange, type }, idx) => (
-          <div key={idx} className="mb-4">
-            <label
-              htmlFor={label}
-              className="block mb-2 text-gray-700 dark:text-white"
-            >
-              {label}
-            </label>
-            <input
-              id={label}
-              type={type}
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded"
-              required
-            />
-          </div>
-        ))}
-        <div className="mb-4">
-          <label
-            htmlFor="Message"
-            className="block mb-2 text-gray-700 dark:text-white"
-          >
-            Message
+    <form onSubmit={sendEmail} className="w-[min(32rem,80vw)] text-left">
+      <h2 className="display mb-6 text-2xl">Contact Me</h2>
+      {[
+        { label: "Name", value: name, onChange: setName, type: "text" },
+        { label: "Email", value: email, onChange: setEmail, type: "email" },
+        { label: "Subject", value: subject, onChange: setSubject, type: "text" },
+      ].map(({ label, value, onChange, type }) => (
+        <div key={label} className="mb-4">
+          <label htmlFor={label} className="mb-1.5 block">
+            {label}
           </label>
-          <textarea
-            id="Message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={4}
-            className="w-full p-2 border border-gray-300 rounded"
+          <input
+            id={label}
+            type={type}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="field"
             required
           />
         </div>
-        <button
-          type="submit"
-          className="w-full py-2 bg-[#BCCCDC] dark:bg-blue-800 text-white rounded hover:dark:bg-blue-900 hover:bg-[#9AA6B2]"
-        >
-          Submit
-        </button>
-      </form>
-    </div>
+      ))}
+      <div className="mb-5">
+        <label htmlFor="Message" className="mb-1.5 block">
+          Message
+        </label>
+        <textarea
+          id="Message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          rows={4}
+          className="field"
+          required
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={status === "sending"}
+        className="w-full rounded-full bg-accent py-3 font-semibold text-surface transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        {status === "sending" ? "Sending..." : "Submit"}
+      </button>
+      <p role="status" className="mt-3 min-h-6 text-center">
+        {status === "sent" && "Message sent. Thank you!"}
+        {status === "failed" && "Your message could not be sent. Please try again."}
+      </p>
+    </form>
   );
 };
 

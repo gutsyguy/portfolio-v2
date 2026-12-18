@@ -1,69 +1,48 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Project } from "@/lib/interfaces";
-import { db } from "@/lib/firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
-import DOMPurify from "dompurify";
+import { LoadError, Loading, pillClass, Section, SectionHeader } from "@/components/ui";
+import { getProject } from "@/lib/content";
+import { useContent } from "@/lib/useContent";
 
-const Page = () => {
-  const params = useParams().project;
-  const [project, setProject] = useState<Project>();
+const ProjectPage = () => {
+  const { project: slug } = useParams<{ project: string }>();
+  const load = useCallback(() => getProject(slug), [slug]);
+  const { state, retry } = useContent(load);
 
-  const processPageContent = (html: string) => {
-    // Replace `src={`...`}` with `src="..."`
-    return html.replace(/src={`([^`]*)`}/g, (match, url) => `src="${url}"`);
-  };
-
-  const getProject = async (url: string) => {
-    try {
-      const collectionRef = collection(db, "projects");
-      const q = query(collectionRef, where("url", "==", url));
-      const querySnapshot = await getDocs(q);
-
-      if (!querySnapshot.empty) {
-        const docData = querySnapshot.docs[0].data() as Project;
-        // Sanitize and process HTML content
-        docData.page = processPageContent(DOMPurify.sanitize(docData.page));
-        setProject(docData);
-      } else {
-        console.log("No matching project found.");
-      }
-    } catch (error) {
-      console.error("Error fetching project:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (typeof params === "string") {
-      getProject(params);
-    }
-  }, [params]);
-
-  if (project) {
+  if (state.status !== "ready") {
     return (
-      <div className="text-black dark:text-white mx-[15rem] text-[1.2rem]">
-        <h1 className="text-[3rem] drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] font-bold">
-          {project.name}
-        </h1>
-        <div className="flex flex-row items-center text-[1rem]">
-          <h2>Yalamber Subba</h2>
-          <h2 className="px-[0.5rem]">{project.date}</h2>
-        </div>
-        <div
-          dangerouslySetInnerHTML={{
-            __html: project.page,
-          }}
-        ></div>
-      </div>
-    );
-  } else {
-    return (
-      <div>
-        <h1>Project not found</h1>
-      </div>
+      <Section>
+        {state.status === "loading" ? <Loading /> : <LoadError onRetry={retry} />}
+      </Section>
     );
   }
+
+  const project = state.data;
+  if (!project) {
+    return (
+      <Section>
+        <SectionHeader label="NO_SIGNAL" title="Project not found" />
+        <Link href="/projects" className={`${pillClass} mt-10`}>
+          All projects
+        </Link>
+      </Section>
+    );
+  }
+
+  return (
+    <Section>
+      <SectionHeader label="PROJECT" title={project.name} />
+      <p className="mt-4 font-mono text-sm uppercase tracking-[0.2em] text-accent">
+        Yalamber Subba {project.date}
+      </p>
+      <div
+        className="stored-html mt-10"
+        dangerouslySetInnerHTML={{ __html: project.page }}
+      />
+    </Section>
+  );
 };
 
-export default Page;
+export default ProjectPage;

@@ -1,43 +1,41 @@
-import {ReactNode} from "react";
-
-export interface Project{
-    id: number;
-    name: string;
-    description: string;
-    image: string;
-    url: string;
-    technologies: string[];
-    github: string;
-    page:string;
-    date:string;
+export interface Metric {
+  value: string;
+  label: string;
 }
 
-export interface TimelineElement{
-    title: string,
-    type: string,
-    date: string,
-    description: string
-
+export interface Quote {
+  line1: string;
+  line2: string;
+  source: string;
 }
 
-export interface Email{
-    name: string;
-    email: string;
-    subject: string;
-    message: string;
-
+export interface Highlight {
+  title: string;
+  body: string;
 }
-export interface TimelineContainerProps {
-    id: number
-  description: string;
+
+// Text fields are empty when the Firestore document does not have them.
+export interface Experience {
+  id: number;
   company: string;
   role: string;
   date: string;
-  image: string;
+  bullets: string[]; // plain text, never HTML
+  tags: string[];
+  metrics: Metric[];
+  quote: Quote | null;
 }
 
-export interface ModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    children: ReactNode;
-  }
+export interface Project {
+  id: number;
+  name: string;
+  category: string;
+  description: string;
+  image: string;
+  imageDark: string;
+  github: string;
+  technologies: string[];
+  date: string;
+  page: string; // sanitized HTML
+  highlights: Highlight[];
+}
